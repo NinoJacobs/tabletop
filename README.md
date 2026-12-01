@@ -1,0 +1,19 @@
+# Tabletop by Nino
+
+A mobile-friendly home for Nino’s growing collection of games, linking to X O and 21 Cards. Static HTML, CSS and JavaScript; no build, dependencies, backend or API keys.
+
+## Add a game
+
+Edit `games.js`, copy an entry and update its name, description, player count, category and verified live URL. Categories automatically appear as filters and counts update from the list. Existing artwork options are `xo` and `cards`; another value shows a simple title panel until custom artwork is added in `app.js`.
+
+Each entry needs `id`, `name`, `tagline`, `description`, `url` (HTTPS), `category`, `players`, `detail`, `artwork` and `label`. Add only games whose link is ready to open; this page is a catalogue and does not claim to monitor backend availability. Publish the change to add the game to the live shelf.
+
+Game links open in a new tab so the hub stays open. The game shelf and filters are generated from the data file. A no-JavaScript fallback links to the current two games. The website does not share sessions or private game information.
+
+## Preview and publish
+
+```sh
+python3 -m http.server 5176 --bind 127.0.0.1
+```
+
+Open http://127.0.0.1:5176. Publish the repository root from `main` on GitHub Pages. Asset paths are relative so project URLs work. Optional Google Fonts have system fallbacks; illustrations use HTML/CSS and require no image downloads.

@@ -1,0 +1,31 @@
+import { games } from './games.js';
+
+const grid = document.querySelector('#game-grid');
+const filters = document.querySelector('#filters');
+const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[char]));
+let selected = 'All games';
+const categories = ['All games', ...new Set(games.map(game => game.category))];
+const peopleIcon = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="7" cy="6" r="2.5"/><path d="M2 16v-2a5 5 0 0 1 10 0v2M13 4a2.5 2.5 0 0 1 0 5m1 3a4 4 0 0 1 4 4"/></svg>';
+const art = {
+  xo: '<div class="xo-scene" aria-hidden="true"><span class="scene-circle circle-one"></span><span class="scene-circle circle-two"></span><div class="xo-board"><span class="x">×</span><span class="o">○</span><span></span><span class="o">○</span><span class="x">×</span><span></span><span></span><span class="o">○</span><span class="x">×</span></div><span class="art-side-note">YOUR MOVE.</span></div>',
+  cards: '<div class="cards-scene" aria-hidden="true"><div class="felt-outline"></div><span class="felt-suit">♣</span><div class="playing-card face-ace"><span>A<small>♠</small></span><b>♠</b><span>A<small>♠</small></span></div><div class="playing-card face-king"><span>K<small>♦</small></span><b>K</b><span>K<small>♦</small></span></div><div class="playing-card face-queen"><span>Q<small>♥</small></span><b>Q</b><span>Q<small>♥</small></span></div><span class="art-side-note">ACE TO QUEEN.</span></div>',
+};
+
+function render() {
+  filters.innerHTML = categories.map(category => `<button type="button" data-category="${escape(category)}" aria-pressed="${selected === category}">${escape(category)}<span>${category === 'All games' ? games.length : games.filter(game => game.category === category).length}</span></button>`).join('');
+  filters.querySelectorAll('button').forEach(button => button.addEventListener('click', () => {
+    selected = button.dataset.category;
+    render();
+    [...filters.querySelectorAll('button')].find(item => item.dataset.category === selected)?.focus({ preventScroll: true });
+  }));
+  const visible = games.filter(game => selected === 'All games' || selected === game.category);
+  grid.innerHTML = visible.map(game => {
+    const url = new URL(game.url);
+    if (url.protocol !== 'https:') throw new Error('Game links must use HTTPS.');
+    return `<article class="game-card ${game.artwork === 'cards' ? 'card-game' : 'board-game'}" data-game="${escape(game.id)}"><a href="${escape(url.href)}" class="game-art-link" aria-label="Play ${escape(game.name)}" target="_blank" rel="noopener noreferrer"><div class="game-art">${art[game.artwork] || `<div class="generic-art" aria-hidden="true">${escape(game.name)}</div>`}<span class="play-badge"><span></span> PLAY ONLINE</span></div></a><div class="game-body"><span class="game-label">${escape(game.label)}</span><div class="game-title"><h3>${escape(game.name)}</h3><span class="game-type">${escape(game.category)}</span></div><p class="game-tagline">${escape(game.tagline)}</p><p class="game-description">${escape(game.description)}</p><div class="game-meta"><span>${peopleIcon}${escape(game.players)}</span><span>${escape(game.detail)}</span></div><a class="play-button" href="${escape(url.href)}" target="_blank" rel="noopener noreferrer" aria-label="Play ${escape(game.name)} in a new tab">Play ${escape(game.name)}<span aria-hidden="true">↗</span></a></div></article>`;
+  }).join('');
+}
+
+document.querySelector('#game-count').textContent = games.length;
+document.querySelector('#shelf-number').textContent = games.length ? `01—${String(games.length).padStart(2, '0')}` : '00';
+render();
