@@ -25,4 +25,18 @@ export const games = [
     artwork: 'cards',
     label: 'THE TABLE FAVOURITE',
   },
+  {
+    id: 'scorekeeper',
+    name: 'Scorekeeper',
+    tagline: 'Qwirkle & Scrabble, minus the pencil.',
+    description: 'Keep score for the real games on your table. Add bonuses, fix a turn, and pick up your score sheet later.',
+    url: 'https://ninojacobs.github.io/scorekeeper/',
+    category: 'Scorekeepers',
+    players: '2–4 players',
+    detail: 'Saved on this device',
+    artwork: 'scores',
+    label: 'FOR THE REAL TABLE',
+    action: 'Keep score',
+    badge: 'SCOREKEEPER',
+  },
 ];
