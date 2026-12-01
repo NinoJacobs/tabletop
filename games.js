@@ -18,7 +18,7 @@ export const games = [
     name: '21 Cards',
     tagline: 'A little luck. A lot of strategy.',
     description: 'Build from Ace to Queen, put your wild cards to work, and keep an eye on the other side of the table.',
-    url: 'https://ninojacobs.github.io/21-cards/?v=party',
+    url: 'https://ninojacobs.github.io/21-cards/?v=motion',
     category: 'Card games',
     players: '2–4 players',
     detail: 'Private hands · Shared table',
