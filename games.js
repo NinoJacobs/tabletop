@@ -28,9 +28,9 @@ export const games = [
   {
     id: 'scorekeeper',
     name: 'Scorekeeper',
-    tagline: 'Qwirkle, Scrabble & Flip 7, minus the pencil.',
-    description: 'Keep score for the real games on your table. Add bonuses, fix a turn, and pick up your score sheet later.',
-    url: 'https://ninojacobs.github.io/scorekeeper/?v=flip7',
+    tagline: 'Five games. One handy score sheet.',
+    description: 'Qwirkle, Scrabble, Flip 7, Phase 10 and Skyjo. Track rounds, fix a score, and return to your saved games.',
+    url: 'https://ninojacobs.github.io/scorekeeper/?v=roundgames1',
     category: 'Scorekeepers',
     players: '2+ players',
     detail: 'Saved on this device',
