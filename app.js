@@ -1,4 +1,4 @@
-import { games } from './games.js?v=6';
+import { games } from './games.js?v=flip7';
 
 const grid = document.querySelector('#game-grid');
 const filters = document.querySelector('#filters');
