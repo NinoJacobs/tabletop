@@ -8,6 +8,9 @@ const nameOf=x=>typeof x==='string'?x.trim().slice(0,20)||'Player':'Player';
 export const key=()=>randomBytes(32).toString('hex');
 export const code=()=>randomBytes(8).toString('hex');
 export const newRoom=(name,token,pack)=>({names:[nameOf(name)],tokens:[token],pack:packOf(pack),round:0,game:null,message:'Waiting for players.',events:[]});
+export function presenceFor(names,presence,now=Date.now()){
+ return names.map((_,i)=>presence[i]===null?'left':typeof presence[i]==='number'&&now-presence[i]<35000?'online':'offline');
+}
 export const seatFor=(r,token)=>typeof token==='string'?r.tokens.indexOf(token):-1;
 export function view(r,seat,revision){
  const g=r.game;

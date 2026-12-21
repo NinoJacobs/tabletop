@@ -37,3 +37,9 @@ test('six seats fit and the seventh is refused',()=>{
  const r=newRoom('Host',key());for(let i=0;i<5;i++)join(r,'Guest',key());
  assert.throws(()=>join(r,'Seventh',key()),/full/);
 });
+
+test('presence distinguishes explicit leave and heartbeat loss without altering seats', async ()=>{
+ const {presenceFor}=await import('./room.mjs');
+ const now=100000;
+ assert.deepEqual(presenceFor(['Host','Guest','Third','Fourth'],{0:now-34999,1:null,2:now-35000},now),['online','left','offline','offline']);
+});

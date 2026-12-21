@@ -1,5 +1,5 @@
-import {colors,labels,dareLists,startRound,playable,callLast,draw,pass,play,resolveDare} from './engine.mjs?v=daredraw2';
-import {ROOM_API} from './config.mjs?v=daredraw2';
+import {colors,labels,dareLists,startRound,playable,callLast,draw,pass,play,resolveDare} from './engine.mjs?v=darelife1';
+import {ROOM_API} from './config.mjs?v=darelife1';
 const $=id=>document.getElementById(id);
 let g,solo,pack,revealed=false,animating=false,selected=null,timer=0,round=0,message='',arrivals=0,landed=false;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -17,7 +17,7 @@ function names(){
 }
 $('mode').onchange=names;$('count').onchange=names;
 function fresh(players,scores,starter=0){
- clearTimeout(timer);g=startRound(players,Math.random,scores,starter);round++;selected=null;animating=false;
+ $('reset').textContent='New table';clearTimeout(timer);g=startRound(players,Math.random,scores,starter);round++;selected=null;animating=false;
  revealed=solo&&g.turn===0;arrivals=7;landed=true;message='Round '+round+' · Seven cards each.';render();
 }
 $('setup-form').onsubmit=e=>{
@@ -26,10 +26,16 @@ $('setup-form').onsubmit=e=>{
  if(solo)players.push('Computer');round=0;fresh(players);
 };
 $('rules').onclick=()=>$('rules-dialog').showModal();
-$('reset').onclick=()=>{$('reset-dialog').querySelector('p:not(.eyebrow)').textContent=online?'You can rejoin from the invite on this browser.':'This ends the current match.';$('reset-dialog').showModal();};
+$('reset').onclick=()=>{
+ const dialog=$('reset-dialog');
+ dialog.querySelector('h2').textContent=online?'Leave this room?':'Start a new table?';
+ dialog.querySelector('p:not(.eyebrow)').textContent=online?'Your seat is saved. You can rejoin on this browser.':'This ends the current match.';
+ dialog.querySelector('[value="reset"]').textContent=online?'Leave room':'New table';
+ dialog.returnValue='';dialog.showModal();
+};
 $('reset-dialog').onclose=()=>{
  if($('reset-dialog').returnValue!=='reset')return;
- if(online){leaveOnline();return;}
+ if(online){exitRoom('leave');return;}
  clearTimeout(timer);g=null;selected=null;$('table').hidden=true;$('setup').hidden=false;$('mode').focus();
 };
 function mark(card){return typeof card.kind==='number'?String(card.kind):{skip:'⊘',reverse:'↻',dare:'!',wild:'✦'}[card.kind];}
@@ -97,7 +103,7 @@ function render(){
  const phase=g.phase,turn=seatName(g.turn),me=online?.view.seat,mine=!online||me===g.turn,active=phase==='turn'&&revealed&&!cpu()&&mine,canDraw=active&&!animating&&g.drawn===null;
  const shown=online?g.hands[me]:active?g.hands[g.turn]:[];
  $('turn').textContent=phase==='won'?'Round '+round+' complete':turn+(phase==='dare'?' has a dare':'’s turn');
- $('seats').replaceChildren(...g.players.map((name,i)=>el('div','seat'+(i===g.turn&&phase!=='won'?' active':''),name+(i===me?' (you)':'')+' · '+g.hands[i].length+' cards · '+g.scores[i]+' pts')));
+ $('seats').replaceChildren(...g.players.map((name,i)=>seatNode(name+(i===me?' (you)':'')+' · '+g.hands[i].length+' cards · '+g.scores[i]+' pts',i===g.turn&&phase!=='won'))); updatePresence();
  const color=el('span','dot '+g.color);
  $('color').replaceChildren(color,document.createTextNode('Active color: '+g.color+' · '+(g.dir===1?'↻':'↺')));
  const discard=cardNode(g.discard.at(-1));
@@ -134,15 +140,53 @@ $('next').onclick=()=>{if(online){sendMove('next');return;}const match=g.scores[
 for(const color of colors){const b=el('button',color,color[0].toUpperCase()+color.slice(1));b.type='button';b.onclick=()=>{const s=selected;selected=null;$('wild-dialog').close();if(s)move(s.c,color,s.b);};$('palette').append(b);}
 $('wild-dialog').addEventListener('close',()=>{selected=null;});
 
-let online=null, pollTimer=0, submitting=false;
+let online=null, departed=null, pollTimer=0, submitting=false;
 const candidate=new URLSearchParams(location.search).get('room');
 let inviteRoom=/^[0-9a-f]{16}$/.test(candidate||'')?candidate:null;
 const linkFor=room=>{const url=new URL(location.pathname,location.origin);url.searchParams.set('room',room);return url.href;};
 function connection(text){$('sync').textContent=text;$('invite-note').textContent=text;}
+function seatNode(name,active=false){
+ const node=el('div','seat'+(active?' active':''),name);
+ node.append(el('span','seat-presence'));return node;
+}
+function updatePresence(){
+ if(!online?.presence)return;
+ for(const id of ['lobby-seats','seats'])Array.from($(id).children).forEach((seat,i)=>{
+  const badge=seat.querySelector('.seat-presence'), state=online.presence[i];
+  if(!badge||!state)return;
+  const label=state==='left'?' · Left':state==='offline'?' · Offline':'';
+  if(badge.textContent!==label)badge.textContent=label;
+  seat.classList.toggle('seat-away',state!=='online');
+ });
+}
 function leaveOnline(){
  clearTimeout(pollTimer);online=null;inviteRoom=null;history.replaceState(null,'',location.pathname);
  g=null;$('lobby').hidden=true;$('online-bar').hidden=true;$('table').hidden=true;$('setup').hidden=false;
- $('mode').disabled=false;names();$('mode').focus();
+ $('room-exit').hidden=true;$('mode').disabled=false;names();$('mode').focus();
+}
+function showExit(ended,s){
+ departed=ended?null:s;
+ if(ended&&s)try{localStorage.removeItem('dare-seat:'+s.room);}catch{}
+ leaveOnline();
+ for(const id of ['wild-dialog','reset-dialog','end-dialog'])if($(id).open)$(id).close('cancel');
+ $('setup').hidden=true;$('room-exit').hidden=false;$('rejoin-room').hidden=ended;
+ $('exit-title').textContent=ended?'Game ended':'You left the room';
+ $('exit-detail').textContent=ended?'The host ended the game for everyone.':'Your seat is saved. Rejoin on this browser to continue.';
+ $('exit-title').focus();
+}
+async function exitRoom(which){
+ const s=online;if(!s?.view||s.busy)return;
+ s.busy=true;clearTimeout(pollTimer);
+ try{
+  if(s.inFlight)await s.inFlight.catch(()=>{});
+  if(online!==s)return;
+  await request('/rooms/'+s.room+'/'+which,{},s.token);
+  if(online===s)showExit(which==='end',s);
+ }catch(e){
+  if(online!==s)return;
+  if(e.status===410){showExit(true,s);return;}
+  connection(e.status?e.message:'Could not reach the room. Try again.');
+ }finally{if(s===online){s.busy=false;schedulePoll();}}
 }
 async function request(path,data,token){
  const headers={'Content-Type':'application/json'};
@@ -160,23 +204,26 @@ async function poll(){
  const s=online;if(!s||s.busy||s.polling||document.hidden){schedulePoll();return;}
  s.polling=true;
  try{
-  const result=await request('/rooms/'+s.room+'/state',{revision:s.view?.revision},s.token);
+  s.inFlight=request('/rooms/'+s.room+'/state',{revision:s.view?.revision},s.token);
+  const result=await s.inFlight;
   if(s!==online)return;
+  if(result.presence)s.presence=result.presence;
   if(result.view)applyView(result.view);
-  connection('Connected');
+  updatePresence();connection('Connected');
  }catch(e){
   if(s!==online)return;
+  if(e.status===410){showExit(true,s);return;}
   if(e.status===403||e.status===404){
    try{localStorage.removeItem('dare-seat:'+s.room);}catch{}
    leaveOnline();$('setup-error').textContent=e.message;return;
   }
   connection('Reconnecting…');
- }finally{s.polling=false;if(s===online)schedulePoll();}
+ }finally{s.inFlight=null;s.polling=false;if(s===online&&!s.busy)schedulePoll();}
 }
 document.addEventListener('visibilitychange',()=>{if(online)schedulePoll(0);});
 function storeSeat(s){try{localStorage.setItem('dare-seat:'+s.room,s.token);}catch{}}
 function enterRoom(data){
- clearTimeout(timer);g=null;solo=false;online={room:data.room,token:data.token,view:null};storeSeat(online);
+ clearTimeout(timer);g=null;solo=false;online={room:data.room,token:data.token,view:null,presence:data.presence};storeSeat(online);$('room-exit').hidden=true;departed=null;
  history.replaceState(null,'',linkFor(data.room));$('invite-link').value=linkFor(data.room);
  if(data.view)applyView(data.view);schedulePoll(data.view?undefined:0);
 }
@@ -185,15 +232,16 @@ async function startOnline(name){
  try{
   const data=inviteRoom?await request('/rooms/'+inviteRoom+'/join',{name}):await request('/rooms',{name,pack:$('pack').value});
   enterRoom(data);connection('Connected');
- }catch(e){$('setup-error').textContent=e.status?e.message:'Could not reach the room service. Try again.';}
+ }catch(e){if(e.status===410)showExit(true,null);else $('setup-error').textContent=e.status?e.message:'Could not reach the room service. Try again.';}
  finally{submitting=false;$('setup-submit').disabled=false;}
 }
 function applyView(v,source){
  const s=online;if(!s||(s.view&&v.revision<=s.view.revision))return;
  const prior=s.view;s.view=v;pack=v.pack;round=v.round;message=v.message;
+ $('reset').textContent='Leave room';$('end-lobby').hidden=v.seat!==0;$('end-room').hidden=v.seat!==0;
  $('setup').hidden=true;$('lobby').hidden=!!v.game;$('table').hidden=!v.game;$('online-bar').hidden=!v.game;
  if(!v.game){
-  g=null;$('lobby-seats').replaceChildren(...v.players.map((name,i)=>el('div','seat',name+(i===0?' · Host':''))));
+  g=null;$('lobby-seats').replaceChildren(...v.players.map((name,i)=>seatNode(name+(i===0?' · Host':''))));updatePresence();
   $('room-start').hidden=v.seat!==0;$('room-start').disabled=v.players.length<2;
   $('lobby-note').textContent=v.seat!==0?'Waiting for the host to deal.':v.players.length<2?'Invite at least one player.':'Ready when you are. Up to 6 can join before you deal.';
   return;
@@ -220,9 +268,10 @@ async function sendMove(move,data={},source){
  try{
   const result=await request('/rooms/'+s.room+'/move',{...data,move,revision:s.view.revision},s.token);
   if(s!==online)return;
-  applyView(result.view,source);connection('Connected');
+  if(result.presence)s.presence=result.presence;applyView(result.view,source);connection('Connected');
  }catch(e){
   if(s!==online)return;
+  if(e.status===410){showExit(true,s);return;}
   if(e.view)applyView(e.view);
   connection(e.status?e.message:'Connection interrupted. Syncing…');
  }finally{if(s===online){s.busy=false;schedulePoll();}}
@@ -237,7 +286,11 @@ async function copyInvite(){
  }
 }
 $('invite').onclick=$('in-game-invite').onclick=copyInvite;
-$('leave-lobby').onclick=leaveOnline;
+$('leave-lobby').onclick=()=>exitRoom('leave');
+$('end-lobby').onclick=$('end-room').onclick=()=>{const dialog=$('end-dialog');dialog.returnValue='';dialog.showModal();};
+$('end-dialog').onclose=()=>{if($('end-dialog').returnValue==='end')exitRoom('end');};
+$('rejoin-room').onclick=()=>{if(departed)enterRoom({room:departed.room,token:departed.token});};
+$('exit-home').onclick=()=>{departed=null;leaveOnline();};
 $('room-start').onclick=()=>sendMove('start');
 if(inviteRoom){
  $('mode').value='online';$('mode').disabled=true;
