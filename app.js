@@ -1,4 +1,4 @@
-import { games } from './games.js?v=unodare1';
+import { games } from './games.js?v=daredraw2';
 
 const grid = document.querySelector('#game-grid');
 const filters = document.querySelector('#filters');

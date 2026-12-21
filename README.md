@@ -1,6 +1,6 @@
 # Tabletop by Nino
 
-A mobile-friendly home for Nino’s growing collection of games, linking to X O, 21 Cards, UNO Dare, and a scorekeeper. Static HTML, CSS and JavaScript; no build, dependencies, backend or API keys.
+A mobile-friendly home for Nino’s growing collection of games, linking to X O, 21 Cards, Dare or Draw, and a scorekeeper. The hub is static HTML, CSS and JavaScript; Dare or Draw online rooms use a separate backend.
 
 ## Add a game
 
@@ -20,6 +20,10 @@ Open http://127.0.0.1:5176. Publish the repository root from `main` on GitHub Pa
 
 When changing published assets, bump the version queries on `style.css`, `app.js` and the `games.js` import together so returning visitors get the updated catalogue.
 
-## UNO Dare
+## Dare or Draw
 
-The static game lives in `uno-dare/`. It supports pass-and-play (2–6 people) and a solo computer opponent, with original Easy and Show-off dare prompts. It does not create online rooms or store player details. Run `node --test uno-dare/tests/*.test.mjs` for the rules checks.
+Open `dare-or-draw/` and use **Online room → Create room**, then send the invite link. Two to six people can join from separate browsers, and the host deals. Refreshing the same browser keeps the seat. Rooms expire after six hours. The separate Pass & play and Solo modes do not need the room service.
+
+The Neon Function serves authoritative game state and stores rooms in the isolated `tabletop_dare_rooms` table. The browser polls for changes only while the page is visible. Each guest's browser stores only that room's seat token; the server sends only their own cards, public card counts and public moves. A revision check prevents concurrent actions from applying twice. The previous game URL redirects to the new one.
+
+Run `npm ci && npm test` for game rules and private room view tests. To deploy the room service, apply `dare-server/schema.sql` to the target database and use `neon functions deploy dareordraw --project-id YOUR_PROJECT --branch YOUR_BRANCH --src dare-server/index.mjs`. Set `dare-or-draw/config.mjs` to the returned public API URL without a trailing slash. The server uses Neon's runtime `DATABASE_URL`; do not put credentials in the Pages config. Update the server's allowed browser origin if the project host changes.
